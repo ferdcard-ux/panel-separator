@@ -1,3 +1,20 @@
+xfce4-custom-separator (1.1.0) noble; urgency=medium
+
+  * Fix auto-expand, which left the separator one pixel wide. The plugin now
+    runs inside the panel, which never stretches external plugins.
+  * Stop editing the panel XML on install and removal: it could delete
+    unrelated settings or leave the file unreadable.
+  * Closing the settings dialog now discards the changes.
+  * Stop adding blank lines to the settings file on every save.
+  * Delete the settings of a separator when it is removed from the panel.
+  * Get the plugin ID from the panel API instead of /proc/self/cmdline.
+  * Support vertical and deskbar panels.
+  * New line, dashed and dots styles, opacity, length and theme color.
+  * Preview the changes on the panel while the dialog is open.
+  * Add Spanish translation, about dialog and tests.
+
+ -- ferdcard <ferdcard@users.noreply.github.com>  Thu, 24 Dec 2026 00:30:00 -0500
+
 xfce4-custom-separator (1.0.1) noble; urgency=low
 
   * Fix intermittent crash on login caused by buffer overread in

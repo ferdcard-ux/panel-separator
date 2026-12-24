@@ -1,0 +1,67 @@
+# Spanish translation of xfce4-custom-separator.
+# This file is distributed under the same license as the xfce4-custom-separator package.
+msgid ""
+msgstr ""
+"Project-Id-Version: xfce4-custom-separator\n"
+"POT-Creation-Date: 2026-12-24 00:02-0500\n"
+"PO-Revision-Date: 2026-12-24 00:02-0500\n"
+"Last-Translator: ferdcard <ferdcard@users.noreply.github.com>\n"
+"Language-Team: Spanish\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Separator Settings"
+msgstr "Configuración del separador"
+
+msgid "_Cancel"
+msgstr "_Cancelar"
+
+msgid "_OK"
+msgstr "_Aceptar"
+
+msgid "_Expand to fill the available space"
+msgstr "_Expandir para llenar el espacio disponible"
+
+msgid "_Width (px):"
+msgstr "A_ncho (px):"
+
+msgid "Transparent"
+msgstr "Transparente"
+
+msgid "Solid"
+msgstr "Sólido"
+
+msgid "Line"
+msgstr "Línea"
+
+msgid "Dashed line"
+msgstr "Línea discontinua"
+
+msgid "Dots"
+msgstr "Puntos"
+
+msgid "_Style:"
+msgstr "E_stilo:"
+
+msgid "_Thickness (px):"
+msgstr "_Grosor (px):"
+
+msgid "_Length (%):"
+msgstr "_Longitud (%):"
+
+msgid "Use the _panel text color"
+msgstr "Usar el color del texto del _panel"
+
+msgid "C_olor:"
+msgstr "C_olor:"
+
+msgid "Op_acity (%):"
+msgstr "Opaci_dad (%):"
+
+msgid "Custom Separator"
+msgstr "Separador personalizado"
+
+msgid "A configurable separator for the panel"
+msgstr "Un separador configurable para el panel"

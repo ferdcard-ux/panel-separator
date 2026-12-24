@@ -1,6 +1,11 @@
 # Build artifacts
+build/
 *.so
 *.o
+
+# Packages (published as GitHub releases)
+output/
+*.deb
 *.ddeb
 
 # Debian build
@@ -11,9 +16,6 @@ debian/xfce4-custom-separator/
 debian/tmp/
 debian/*.debhelper.log
 debian/*.substvars
-
-# Output
-output/
 
 # Editor
 *~

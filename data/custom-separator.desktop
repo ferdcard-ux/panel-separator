@@ -1,10 +1,11 @@
 [Xfce Panel]
 Type=X-XFCE-PanelPlugin
-Encoding=UTF-8
 Name=Custom Separator
+Name[es]=Separador personalizado
 Comment=A configurable separator for the panel
-Icon=gtk-fullscreen
+Comment[es]=Un separador configurable para el panel
+Icon=org.xfce.panel.separator
 X-XFCE-Module=custom-separator
-X-XFCE-Internal=false
+X-XFCE-Internal=true
 X-XFCE-Unique=false
 X-XFCE-API=2.0
