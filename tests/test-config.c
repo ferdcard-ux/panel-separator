@@ -58,6 +58,7 @@ assert_defaults (const SepConfig *config)
 {
     g_assert_cmpint (config->width, ==, 6);
     g_assert_false (config->auto_expand);
+    g_assert_false (config->center);
     g_assert_cmpint (config->style, ==, SEP_STYLE_TRANSPARENT);
     g_assert_cmpint (config->thickness, ==, 1);
     g_assert_cmpint (config->length, ==, 100);
@@ -109,6 +110,7 @@ test_round_trip (Fixture *f, gconstpointer data)
         sep_config_init (&in);
         in.width = 33;
         in.auto_expand = TRUE;
+        in.center = TRUE;
         in.style = style;
         in.thickness = 4;
         in.length = 60;
@@ -120,6 +122,7 @@ test_round_trip (Fixture *f, gconstpointer data)
         load (f, 7, &out);
         g_assert_cmpint (out.width, ==, 33);
         g_assert_true (out.auto_expand);
+        g_assert_true (out.center);
         g_assert_cmpint (out.style, ==, style);
         g_assert_cmpint (out.thickness, ==, 4);
         g_assert_cmpint (out.length, ==, 60);

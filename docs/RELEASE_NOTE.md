@@ -1,3 +1,22 @@
+# xfce4-custom-separator v1.2.1
+
+## Novedades
+
+- **Centrar en el panel el elemento siguiente.** Con esta opción en el separador que va antes del reloj, este queda siempre en el centro, sin importar lo que ocupen los elementos anteriores.
+
+## Correcciones
+
+- Un separador puede ser más estrecho que el alto del panel. Antes ocupaba al menos un cuadrado.
+
+## Instalación
+
+```bash
+sudo apt install ./xfce4-custom-separator_1.2.1_amd64.deb
+xfce4-panel -r
+```
+
+---
+
 # xfce4-custom-separator v1.1.0
 
 ## Correcciones

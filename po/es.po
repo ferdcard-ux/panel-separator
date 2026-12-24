@@ -3,7 +3,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: xfce4-custom-separator\n"
-"POT-Creation-Date: 2026-12-24 00:02-0500\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 03:25-0500\n"
 "PO-Revision-Date: 2026-12-24 00:02-0500\n"
 "Last-Translator: ferdcard <ferdcard@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -23,6 +24,9 @@ msgstr "_Aceptar"
 
 msgid "_Expand to fill the available space"
 msgstr "_Expandir para llenar el espacio disponible"
+
+msgid "_Center the next item in the panel"
+msgstr "_Centrar en el panel el elemento siguiente"
 
 msgid "_Width (px):"
 msgstr "A_ncho (px):"

@@ -24,6 +24,7 @@ typedef enum {
 typedef struct {
     gint     width;        /* px along the panel, ignored when auto_expand */
     gboolean auto_expand;
+    gboolean center;       /* place the next item in the middle of the panel */
     SepStyle style;
     gint     thickness;    /* px, for line, dashed and dots */
     gint     length;       /* % of the panel size that is painted */

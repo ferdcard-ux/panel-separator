@@ -18,10 +18,15 @@ typedef struct {
     GtkWidget *drawing_area;
     SepConfig config;
 
+    GtkWidget *panel;       /* container of the plugins, only used to center */
+    guint center_idle;
+    gint center_width;
+
     /* Only valid while the settings dialog is open */
     GtkWidget *dialog;
     SepConfig saved;
     GtkWidget *expand_check;
+    GtkWidget *center_check;
     GtkWidget *width_spin;
     GtkWidget *style_combo;
     GtkWidget *thickness_spin;
@@ -39,18 +44,91 @@ panel_is_horizontal (SeparatorData *sep)
     return xfce_panel_plugin_get_mode (sep->plugin) == XFCE_PANEL_PLUGIN_MODE_HORIZONTAL;
 }
 
+static void queue_center (SeparatorData *sep);
+
 static void
 apply_config (SeparatorData *sep)
 {
-    gint width = sep->config.auto_expand ? EXPAND_REQUEST : sep->config.width;
+    gboolean expand = sep->config.auto_expand && !sep->config.center;
+    gint width = expand ? EXPAND_REQUEST : sep->config.width;
+
+    if (sep->config.center)
+        width = sep->center_width;
 
     if (panel_is_horizontal (sep))
         gtk_widget_set_size_request (sep->drawing_area, width, -1);
     else
         gtk_widget_set_size_request (sep->drawing_area, -1, width);
 
-    xfce_panel_plugin_set_expand (sep->plugin, sep->config.auto_expand);
+    xfce_panel_plugin_set_expand (sep->plugin, expand);
     gtk_widget_queue_draw (sep->drawing_area);
+    queue_center (sep);
+}
+
+/* The width that puts the item after the separator in the middle of the panel.
+ * It depends on what the panel gave to the items before it, so it is worked
+ * out again whenever the panel shares its space. */
+static gboolean
+center_next (gpointer data)
+{
+    SeparatorData *sep = data;
+    gboolean horizontal = panel_is_horizontal (sep);
+    GtkAllocation panel, own, next;
+    GList *items, *item;
+    gint width;
+
+    sep->center_idle = 0;
+    if (!sep->config.center || sep->panel == NULL)
+        return G_SOURCE_REMOVE;
+
+    items = gtk_container_get_children (GTK_CONTAINER (sep->panel));
+    item = g_list_find (items, sep->plugin);
+    if (item == NULL || item->next == NULL) {
+        g_list_free (items);
+        return G_SOURCE_REMOVE;
+    }
+    gtk_widget_get_allocation (sep->panel, &panel);
+    gtk_widget_get_allocation (GTK_WIDGET (sep->plugin), &own);
+    gtk_widget_get_allocation (item->next->data, &next);
+    g_list_free (items);
+
+    if (horizontal)
+        width = panel.x + (panel.width - next.width) / 2 - own.x;
+    else
+        width = panel.y + (panel.height - next.height) / 2 - own.y;
+    width = MAX (width, SEP_WIDTH_MIN);
+
+    if (width != sep->center_width) {
+        sep->center_width = width;
+        apply_config (sep);
+    }
+    return G_SOURCE_REMOVE;
+}
+
+static void
+queue_center (SeparatorData *sep)
+{
+    /* After the panel has shared its space and before it paints */
+    if (sep->config.center && sep->center_idle == 0)
+        sep->center_idle = g_idle_add_full (GDK_PRIORITY_REDRAW - 5, center_next, sep, NULL);
+}
+
+static void
+on_hierarchy_changed (GtkWidget *widget, GtkWidget *previous, SeparatorData *sep)
+{
+    GtkWidget *parent = gtk_widget_get_parent (widget);
+
+    if (parent == sep->panel)
+        return;
+    if (sep->panel != NULL) {
+        g_signal_handlers_disconnect_by_data (sep->panel, sep);
+        g_object_remove_weak_pointer (G_OBJECT (sep->panel), (gpointer *) &sep->panel);
+    }
+    sep->panel = parent;
+    if (parent != NULL) {
+        g_object_add_weak_pointer (G_OBJECT (parent), (gpointer *) &sep->panel);
+        g_signal_connect_swapped (parent, "size-allocate", G_CALLBACK (queue_center), sep);
+    }
 }
 
 static gboolean
@@ -159,6 +237,15 @@ on_free_data (XfcePanelPlugin *plugin, SeparatorData *sep)
 {
     if (sep->dialog != NULL)
         gtk_widget_destroy (sep->dialog);
+    if (sep->center_idle != 0)
+        g_source_remove (sep->center_idle);
+    g_signal_handlers_disconnect_by_func (plugin, on_hierarchy_changed, sep);
+    if (sep->panel != NULL) {
+        g_signal_handlers_disconnect_by_data (sep->panel, sep);
+        g_object_remove_weak_pointer (G_OBJECT (sep->panel), (gpointer *) &sep->panel);
+        sep->panel = NULL;
+    }
+    sep->config.center = FALSE;
 }
 
 static void
@@ -167,7 +254,8 @@ update_sensitivity (SeparatorData *sep)
     SepStyle style = sep->config.style;
     gboolean painted = style != SEP_STYLE_TRANSPARENT;
 
-    gtk_widget_set_sensitive (sep->width_spin, !sep->config.auto_expand);
+    gtk_widget_set_sensitive (sep->expand_check, !sep->config.center);
+    gtk_widget_set_sensitive (sep->width_spin, !sep->config.auto_expand && !sep->config.center);
     gtk_widget_set_sensitive (sep->thickness_spin, painted && style != SEP_STYLE_SOLID);
     gtk_widget_set_sensitive (sep->length_scale, painted);
     gtk_widget_set_sensitive (sep->theme_check, painted);
@@ -183,6 +271,7 @@ on_control_changed (SeparatorData *sep)
     SepConfig *config = &sep->config;
 
     config->auto_expand = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (sep->expand_check));
+    config->center = gtk_toggle_button_get_active (GTK_TOGGLE_BUTTON (sep->center_check));
     config->width = gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (sep->width_spin));
     config->style = gtk_combo_box_get_active (GTK_COMBO_BOX (sep->style_combo));
     config->thickness = gtk_spin_button_get_value_as_int (GTK_SPIN_BUTTON (sep->thickness_spin));
@@ -286,10 +375,14 @@ on_configure (XfcePanelPlugin *plugin, SeparatorData *sep)
     gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (sep->expand_check), config->auto_expand);
     add_row (grid, 0, NULL, sep->expand_check);
 
+    sep->center_check = gtk_check_button_new_with_mnemonic (_("_Center the next item in the panel"));
+    gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (sep->center_check), config->center);
+    add_row (grid, 1, NULL, sep->center_check);
+
     sep->width_spin = gtk_spin_button_new_with_range (SEP_WIDTH_MIN, SEP_WIDTH_MAX, 1);
     gtk_spin_button_set_value (GTK_SPIN_BUTTON (sep->width_spin), config->width);
     gtk_entry_set_activates_default (GTK_ENTRY (sep->width_spin), TRUE);
-    add_row (grid, 1, _("_Width (px):"), sep->width_spin);
+    add_row (grid, 2, _("_Width (px):"), sep->width_spin);
 
     sep->style_combo = gtk_combo_box_text_new ();
     combo = GTK_COMBO_BOX_TEXT (sep->style_combo);
@@ -300,25 +393,25 @@ on_configure (XfcePanelPlugin *plugin, SeparatorData *sep)
     gtk_combo_box_text_append_text (combo, _("Dashed line"));
     gtk_combo_box_text_append_text (combo, _("Dots"));
     gtk_combo_box_set_active (GTK_COMBO_BOX (combo), config->style);
-    add_row (grid, 2, _("_Style:"), sep->style_combo);
+    add_row (grid, 3, _("_Style:"), sep->style_combo);
 
     sep->thickness_spin = gtk_spin_button_new_with_range (SEP_THICKNESS_MIN, SEP_THICKNESS_MAX, 1);
     gtk_spin_button_set_value (GTK_SPIN_BUTTON (sep->thickness_spin), config->thickness);
     gtk_entry_set_activates_default (GTK_ENTRY (sep->thickness_spin), TRUE);
-    add_row (grid, 3, _("_Thickness (px):"), sep->thickness_spin);
+    add_row (grid, 4, _("_Thickness (px):"), sep->thickness_spin);
 
     sep->length_scale = percent_scale_new (SEP_LENGTH_MIN, config->length);
-    add_row (grid, 4, _("_Length (%):"), sep->length_scale);
+    add_row (grid, 5, _("_Length (%):"), sep->length_scale);
 
     sep->theme_check = gtk_check_button_new_with_mnemonic (_("Use the _panel text color"));
     gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (sep->theme_check), config->theme_color);
-    add_row (grid, 5, NULL, sep->theme_check);
+    add_row (grid, 6, NULL, sep->theme_check);
 
     sep->color_button = gtk_color_button_new_with_rgba (&config->color);
-    add_row (grid, 6, _("C_olor:"), sep->color_button);
+    add_row (grid, 7, _("C_olor:"), sep->color_button);
 
     sep->opacity_scale = percent_scale_new (0, config->opacity);
-    add_row (grid, 7, _("Op_acity (%):"), sep->opacity_scale);
+    add_row (grid, 8, _("Op_acity (%):"), sep->opacity_scale);
 
     sep->saved = sep->config;
     sep->dialog = dialog;
@@ -326,6 +419,7 @@ on_configure (XfcePanelPlugin *plugin, SeparatorData *sep)
     xfce_panel_plugin_block_menu (plugin);
 
     g_signal_connect_swapped (sep->expand_check, "toggled", G_CALLBACK (on_control_changed), sep);
+    g_signal_connect_swapped (sep->center_check, "toggled", G_CALLBACK (on_control_changed), sep);
     g_signal_connect_swapped (sep->width_spin, "value-changed", G_CALLBACK (on_control_changed), sep);
     g_signal_connect_swapped (sep->style_combo, "changed", G_CALLBACK (on_control_changed), sep);
     g_signal_connect_swapped (sep->thickness_spin, "value-changed", G_CALLBACK (on_control_changed), sep);
@@ -369,6 +463,7 @@ construct (XfcePanelPlugin *plugin)
     bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
 
     sep->plugin = plugin;
+    sep->center_width = SEP_WIDTH_MIN;
     g_object_set_data_full (G_OBJECT (plugin), SEP_DATA_KEY, sep, g_free);
 
     if (!sep_config_load (&sep->config, path,
@@ -383,6 +478,7 @@ construct (XfcePanelPlugin *plugin)
     gtk_container_add (GTK_CONTAINER (plugin), sep->drawing_area);
     gtk_widget_show (sep->drawing_area);
 
+    g_signal_connect (plugin, "parent-set", G_CALLBACK (on_hierarchy_changed), sep);
     g_signal_connect (plugin, "size-changed", G_CALLBACK (on_size_changed), sep);
     g_signal_connect (plugin, "mode-changed", G_CALLBACK (on_mode_changed), sep);
     g_signal_connect (plugin, "configure-plugin", G_CALLBACK (on_configure), sep);
@@ -392,6 +488,10 @@ construct (XfcePanelPlugin *plugin)
     xfce_panel_plugin_menu_show_configure (plugin);
     xfce_panel_plugin_menu_show_about (plugin);
 
+    /* The panel sets the size before the plugin exists, and what nobody
+     * handles becomes a minimum of one square. It is already in the panel. */
+    gtk_widget_set_size_request (GTK_WIDGET (plugin), -1, -1);
+    on_hierarchy_changed (GTK_WIDGET (plugin), NULL, sep);
     apply_config (sep);
 }
 

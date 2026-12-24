@@ -1,3 +1,18 @@
+xfce4-custom-separator (1.2.1) noble; urgency=medium
+
+  * Fix the option that centers the next item, which did nothing on a real
+    panel.
+
+ -- ferdcard <ferdcard@users.noreply.github.com>  Thu, 24 Dec 2026 03:50:00 -0500
+
+xfce4-custom-separator (1.2.0) noble; urgency=medium
+
+  * New option to keep the next item, such as a clock, in the center of the
+    panel no matter what the items before it need.
+  * Fix separators narrower than the panel, which took a whole square.
+
+ -- ferdcard <ferdcard@users.noreply.github.com>  Thu, 24 Dec 2026 03:40:00 -0500
+
 xfce4-custom-separator (1.1.0) noble; urgency=medium
 
   * Fix auto-expand, which left the separator one pixel wide. The plugin now

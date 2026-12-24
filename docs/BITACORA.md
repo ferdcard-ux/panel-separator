@@ -15,7 +15,7 @@ Plugin externo para XFCE Panel 4.18+ que permite insertar separadores visuales c
 
 **Stack:** C, GTK 3, GKeyFile, libxfce4panel-2.0, Makefile, empaquetado Debian.
 
-**Estado actual:** v1.1.0 — con tests y empaquetado como `.deb`.
+**Estado actual:** v1.2.1 — con tests y empaquetado como `.deb`.
 
 ---
 
@@ -157,6 +157,13 @@ construct()
 - broadwayd (`libgtk-3-bin`), solo para `make check-plugin`
 
 ---
+
+### 2026-12-24 — v1.2.0 y v1.2.1
+
+**Opción para centrar el elemento siguiente.** El separador recalcula su ancho cada vez que el panel reparte el espacio, así que el reloj no se mueve aunque cambie lo que tiene delante.
+
+- **1.2.0:** añade la opción y corrige el mínimo de los separadores, que ocupaban al menos un cuadrado del alto del panel.
+- **1.2.1:** la opción no actuaba en un panel real. El panel construye el plugin cuando ya está colocado, y la señal `parent-set` no llegaba. El test ahora lo monta en ese mismo orden.
 
 ## Decisiones de diseño
 

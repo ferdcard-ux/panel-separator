@@ -67,7 +67,7 @@ read_config (void)
 }
 
 static void
-panel_open (Panel *panel, XfcePanelPluginMode mode, const gchar *config)
+panel_open_in (Panel *panel, GtkWidget *box, XfcePanelPluginMode mode, const gchar *config)
 {
     XfcePanelPluginProvider *provider;
 
@@ -80,7 +80,13 @@ panel_open (Panel *panel, XfcePanelPluginMode mode, const gchar *config)
     g_signal_connect (panel->plugin, "provider-signal", G_CALLBACK (on_provider_signal), panel);
 
     panel->window = gtk_offscreen_window_new ();
-    gtk_container_add (GTK_CONTAINER (panel->window), GTK_WIDGET (panel->plugin));
+    if (box != NULL) {
+        gtk_container_add (GTK_CONTAINER (panel->window), box);
+        gtk_widget_show (box);
+        gtk_box_pack_start (GTK_BOX (box), GTK_WIDGET (panel->plugin), FALSE, FALSE, 0);
+    } else {
+        gtk_container_add (GTK_CONTAINER (panel->window), GTK_WIDGET (panel->plugin));
+    }
 
     provider = XFCE_PANEL_PLUGIN_PROVIDER (panel->plugin);
     xfce_panel_plugin_provider_set_mode (provider, mode);
@@ -92,6 +98,12 @@ panel_open (Panel *panel, XfcePanelPluginMode mode, const gchar *config)
 
     panel->area = gtk_bin_get_child (GTK_BIN (panel->plugin));
     g_assert_true (GTK_IS_DRAWING_AREA (panel->area));
+}
+
+static void
+panel_open (Panel *panel, XfcePanelPluginMode mode, const gchar *config)
+{
+    panel_open_in (panel, NULL, mode, config);
 }
 
 static void
@@ -148,7 +160,7 @@ painted (Panel *panel, gint width, gint height, const gchar *name)
 }
 
 /* Rows of the settings grid */
-enum { ROW_EXPAND, ROW_WIDTH, ROW_STYLE };
+enum { ROW_EXPAND, ROW_CENTER, ROW_WIDTH, ROW_STYLE };
 
 static GtkWidget *
 control (GtkWidget *dialog, gint row)
@@ -158,7 +170,7 @@ control (GtkWidget *dialog, gint row)
     GtkGrid *grid = GTK_GRID (children->data);
 
     g_list_free (children);
-    return gtk_grid_get_child_at (grid, row == ROW_EXPAND ? 0 : 1, row);
+    return gtk_grid_get_child_at (grid, row <= ROW_CENTER ? 0 : 1, row);
 }
 
 static GtkWidget *
@@ -196,6 +208,17 @@ test_fixed_width (void)
     assert_request (&panel, 40, -1);
     g_assert_false (xfce_panel_plugin_get_expand (panel.plugin));
     g_assert_true (panel.last_expand != TRUE);
+    panel_close (&panel);
+}
+
+/* Narrower than the panel is tall */
+static void
+test_narrow (void)
+{
+    Panel panel;
+
+    panel_open (&panel, XFCE_PANEL_PLUGIN_MODE_HORIZONTAL, "[5]\nwidth=6\n");
+    g_assert_cmpint (gtk_widget_get_allocated_width (GTK_WIDGET (panel.plugin)), ==, 6);
     panel_close (&panel);
 }
 
@@ -345,6 +368,58 @@ test_dialog_dismiss (gconstpointer response)
     panel_close (&panel);
 }
 
+/* Middle of the clock measured from the start of the panel */
+static gint
+clock_middle (GtkWidget *panel, GtkWidget *clock, gboolean vertical)
+{
+    GtkAllocation outer, inner;
+
+    flush ();
+    gtk_widget_get_allocation (panel, &outer);
+    gtk_widget_get_allocation (clock, &inner);
+    return vertical ? inner.y - outer.y + inner.height / 2
+                    : inner.x - outer.x + inner.width / 2;
+}
+
+static void
+test_center (gconstpointer data)
+{
+    gboolean vertical = GPOINTER_TO_INT (data);
+    GtkWidget *box, *menu, *clock, *rest;
+    Panel panel;
+    gint along;
+
+    /* The plugin is built once it is in the panel, like in the real one */
+    box = gtk_box_new (vertical ? GTK_ORIENTATION_VERTICAL : GTK_ORIENTATION_HORIZONTAL, 0);
+    menu = gtk_drawing_area_new ();
+    clock = gtk_drawing_area_new ();
+    rest = gtk_drawing_area_new ();
+    gtk_widget_set_size_request (box, vertical ? 24 : 1000, vertical ? 1000 : 24);
+    gtk_widget_set_size_request (menu, 100, 100);
+    gtk_widget_set_size_request (clock, 80, 80);
+    gtk_box_pack_start (GTK_BOX (box), menu, FALSE, FALSE, 0);
+    gtk_box_pack_end (GTK_BOX (box), rest, TRUE, TRUE, 0);
+    panel_open_in (&panel, box, vertical ? XFCE_PANEL_PLUGIN_MODE_VERTICAL : XFCE_PANEL_PLUGIN_MODE_HORIZONTAL,
+                   "[5]\nwidth=10\nauto_expand=true\ncenter=true\n");
+    g_assert_cmpint (panel.last_expand, !=, TRUE);
+    gtk_box_pack_start (GTK_BOX (box), clock, FALSE, FALSE, 0);
+    gtk_widget_show_all (panel.window);
+    g_assert_cmpint (clock_middle (box, clock, vertical), ==, 500);
+
+    /* A longer menu or a wider clock must not move it */
+    for (along = 40; along <= 400; along += 120) {
+        gtk_widget_set_size_request (menu, along, along);
+        g_assert_cmpint (clock_middle (box, clock, vertical), ==, 500);
+    }
+    gtk_widget_set_size_request (clock, 120, 120);
+    g_assert_cmpint (clock_middle (box, clock, vertical), ==, 500);
+
+    /* Without room it gives up the center but not the space of the others */
+    gtk_widget_set_size_request (menu, 700, 700);
+    g_assert_cmpint (clock_middle (box, clock, vertical), ==, 761);
+    panel_close (&panel);
+}
+
 static void
 test_removed (void)
 {
@@ -383,6 +458,7 @@ main (int argc, char **argv)
     g_assert_true (g_module_symbol (module, "xfce_panel_module_construct", (gpointer *) &construct));
 
     g_test_add_func ("/plugin/fixed-width", test_fixed_width);
+    g_test_add_func ("/plugin/narrow", test_narrow);
     g_test_add_func ("/plugin/expand", test_expand);
     g_test_add_func ("/plugin/orientation", test_orientation);
     g_test_add_func ("/plugin/styles", test_styles);
@@ -392,6 +468,8 @@ main (int argc, char **argv)
                           test_dialog_dismiss);
     g_test_add_data_func ("/plugin/dialog-close", GINT_TO_POINTER (GTK_RESPONSE_DELETE_EVENT),
                           test_dialog_dismiss);
+    g_test_add_data_func ("/plugin/center", GINT_TO_POINTER (FALSE), test_center);
+    g_test_add_data_func ("/plugin/center-vertical", GINT_TO_POINTER (TRUE), test_center);
     g_test_add_func ("/plugin/removed", test_removed);
 
     return g_test_run ();

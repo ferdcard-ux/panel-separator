@@ -7,6 +7,7 @@ Permite insertar separadores con ancho, estilo, color y opacidad propios desde e
 ## Características
 
 - **Expandir:** el separador llena el espacio libre y empuja los demás elementos
+- **Centrar:** calcula su ancho para que el elemento siguiente, por ejemplo el reloj, quede en el centro del panel
 - **Ancho fijo** de 1 a 5000 píxeles
 - **Estilos:** transparente, sólido, línea, línea discontinua y puntos
 - **Grosor, longitud y opacidad** ajustables
@@ -20,7 +21,7 @@ Permite insertar separadores con ancho, estilo, color y opacidad propios desde e
 Descarga el `.deb` de [Releases](https://github.com/ferdcard-ux/panel-separator/releases) o genéralo con `make deb`, y después:
 
 ```bash
-sudo apt install ./output/xfce4-custom-separator_1.1.0_amd64.deb
+sudo apt install ./output/xfce4-custom-separator_1.2.1_amd64.deb
 xfce4-panel -r
 ```
 
@@ -37,6 +38,7 @@ Los ajustes se guardan en `~/.config/xfce4-panel-custom-separator.conf`, con una
 width=20
 transparent=false
 auto_expand=false
+center=false
 color=#800080
 style=line
 thickness=1
@@ -47,8 +49,9 @@ theme_color=false
 
 | Clave | Valores |
 |---|---|
-| `width` | 1 a 5000 px; se ignora con `auto_expand` |
-| `auto_expand` | `true` / `false` |
+| `width` | 1 a 5000 px; se ignora con `auto_expand` y con `center` |
+| `auto_expand` | `true` / `false`; se ignora con `center` |
+| `center` | `true` / `false` |
 | `style` | `transparent`, `solid`, `line`, `dashed`, `dots` |
 | `thickness` | 1 a 20 px, para `line`, `dashed` y `dots` |
 | `length` | 10 a 100 % del grosor del panel |

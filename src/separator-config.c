@@ -19,6 +19,7 @@ sep_config_init (SepConfig *config)
 {
     config->width = 6;
     config->auto_expand = FALSE;
+    config->center = FALSE;
     config->style = SEP_STYLE_TRANSPARENT;
     config->thickness = 1;
     config->length = 100;
@@ -120,6 +121,7 @@ sep_config_load (SepConfig *config, const gchar *path,
         read_int (file, group, "length", SEP_LENGTH_MIN, SEP_LENGTH_MAX, &config->length);
         read_int (file, group, "opacity", 0, 100, &config->opacity);
         read_boolean (file, group, "auto_expand", &config->auto_expand);
+        read_boolean (file, group, "center", &config->center);
         read_boolean (file, group, "theme_color", &config->theme_color);
         read_style (file, group, &config->style);
 
@@ -187,6 +189,7 @@ sep_config_save (const SepConfig *config, const gchar *path,
     g_key_file_set_boolean (file, group, "transparent",
                             config->style == SEP_STYLE_TRANSPARENT);
     g_key_file_set_boolean (file, group, "auto_expand", config->auto_expand);
+    g_key_file_set_boolean (file, group, "center", config->center);
     g_key_file_set_string (file, group, "color", color);
     g_key_file_set_string (file, group, "style", style_names[config->style]);
     g_key_file_set_integer (file, group, "thickness", config->thickness);
