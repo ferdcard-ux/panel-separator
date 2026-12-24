@@ -1,5 +1,7 @@
 # xfce4-custom-separator
 
+> **Este proyecto continúa en [xfce4-topbar](https://github.com/ferdcard-ux/xfce4-topbar)**, que reúne el menú global y el separador en un solo paquete. Este repositorio queda archivado.
+
 Plugin separador configurable para el panel XFCE.
 
 Permite insertar separadores con ancho, estilo, color y opacidad propios desde el clic derecho del panel. Cada separador guarda sus ajustes por separado.
