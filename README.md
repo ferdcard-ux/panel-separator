@@ -2,112 +2,103 @@
 
 Plugin separador configurable para el panel XFCE.
 
-Permite insertar separadores con ancho, color y transparencia personalizables mediante un diálogo de configuración accesible desde el clic derecho del panel. Soporta múltiples instancias independientes.
+Permite insertar separadores con ancho, estilo, color y opacidad propios desde el clic derecho del panel. Cada separador guarda sus ajustes por separado.
 
 ## Características
 
-- Ancho configurable de 1 a 5000 píxeles
-- Selector de color (cualquier color RGB)
-- Modo transparente / visible
-- Auto-expand: el separador llena todo el espacio disponible
-- Configuración por instancia (cada separador guarda sus propios ajustes)
-- Configuración persistente en `~/.config/xfce4-panel-custom-separator.conf`
-- Compatible con XFCE 4.18+ (API 2.0, wrapper-2.0 externo)
-- Paquete `.deb` incluido para instalación rápida
+- **Expandir:** el separador llena el espacio libre y empuja los demás elementos
+- **Ancho fijo** de 1 a 5000 píxeles
+- **Estilos:** transparente, sólido, línea, línea discontinua y puntos
+- **Grosor, longitud y opacidad** ajustables
+- **Color** propio o el del texto del panel, que sigue al tema
+- **Vista previa** en el panel mientras se edita; Cancelar o cerrar la ventana descarta los cambios
+- Paneles horizontales, verticales y de tipo barra de escritorio
+- Interfaz en inglés y español
 
-## Múltiples instancias
+## Instalación
 
-Cada separador se identifica por su plugin ID (asignado dinámicamente por el panel). La configuración se almacena por secciones en el archivo de config:
-
-```ini
-[2]
-width=20
-transparent=true
-auto_expand=false
-color=#800080
-
-[4]
-width=6
-transparent=false
-auto_expand=true
-color=#ff0000
-```
-
-## Requisitos
-
-- XFCE Panel 4.18+
-- `libxfce4panel-2.0`
-- `libgtk-3-0`
-- `libxfconf-0`
-- `libxfce4util`
-
-En Ubuntu/Zorin:
-```bash
-sudo apt install libxfce4panel-2.0-dev libxfce4ui-2-dev libxfce4util-dev libxfconf-0-dev libgtk-3-dev
-```
-
-## Instalación desde .deb
+Descarga el `.deb` de [Releases](https://github.com/ferdcard-ux/panel-separator/releases) o genéralo con `make deb`, y después:
 
 ```bash
-sudo dpkg -i output/xfce4-custom-separator_1.0.0_amd64.deb
+sudo apt install ./output/xfce4-custom-separator_1.1.0_amd64.deb
+xfce4-panel -r
 ```
 
-El postinst añade automáticamente el plugin al panel. Cerrar sesión y volver a entrar para verlo.
-
-## Compilación manual
-
-```bash
-make
-sudo make install
-```
-
-El plugin se instala en:
-- `.so` → `/usr/lib/x86_64-linux-gnu/xfce4/panel/plugins/`
-- `.desktop` → `/usr/share/xfce4/panel/plugins/`
-
-## Generar el .deb
-
-```bash
-make deb
-```
-
-El paquete se genera en `output/`.
+Para añadir un separador: clic derecho en el panel → **Panel → Añadir elementos nuevos → Separador personalizado**. La instalación no modifica el panel por su cuenta.
 
 ## Uso
 
-1. Tras instalar, el separador aparece al final del panel.
-2. Clic derecho sobre el fondo del panel → **Separator Settings**.
-3. Ajustar ancho, color, transparencia y auto-expand.
-4. La configuración se guarda por instancia en `~/.config/xfce4-panel-custom-separator.conf`.
+Clic derecho sobre el separador → **Propiedades**.
+
+Los ajustes se guardan en `~/.config/xfce4-panel-custom-separator.conf`, con una sección por separador (su ID en el panel):
+
+```ini
+[4]
+width=20
+transparent=false
+auto_expand=false
+color=#800080
+style=line
+thickness=1
+length=60
+opacity=80
+theme_color=false
+```
+
+| Clave | Valores |
+|---|---|
+| `width` | 1 a 5000 px; se ignora con `auto_expand` |
+| `auto_expand` | `true` / `false` |
+| `style` | `transparent`, `solid`, `line`, `dashed`, `dots` |
+| `thickness` | 1 a 20 px, para `line`, `dashed` y `dots` |
+| `length` | 10 a 100 % del grosor del panel |
+| `color` | `#rrggbb` |
+| `theme_color` | `true` usa el color del texto del panel |
+| `opacity` | 0 a 100 % |
+| `transparent` | Solo por compatibilidad con 1.0.x; manda `style` |
+
+Los archivos de la versión 1.0.x se leen sin cambios. Al quitar un separador del panel se borra su sección.
 
 ## Desinstalar
 
+Quita antes los separadores del panel y luego:
+
 ```bash
-sudo dpkg -r xfce4-custom-separator
+sudo apt remove xfce4-custom-separator
 ```
 
-El postrm elimina la entrada del plugin del XML del panel.
+## Desarrollo
 
-## Estructura del proyecto
+Dependencias en Ubuntu/Zorin (XFCE 4.18+):
+
+```bash
+sudo apt install build-essential debhelper gettext pkgconf libgtk-3-dev libxfce4panel-2.0-dev libxfce4util-dev libgtk-3-bin
+```
+
+| Orden | Qué hace |
+|---|---|
+| `make` | Compila en `build/` |
+| `make check` | Ejecuta todos los tests |
+| `make check-config` | Tests de la configuración, sin entorno gráfico |
+| `make check-plugin` | Tests del plugin en un servidor gráfico sin pantalla (`broadwayd`) |
+| `make deb` | Genera el paquete en `output/` |
+| `make update-po` | Actualiza las traducciones tras cambiar un texto |
+| `sudo make install` | Instala sin paquete |
+
+Los tests no tocan tu escritorio ni tu configuración.
 
 ```
 panel-separator/
-├── separator-plugin.c          # Código fuente del plugin
-├── Makefile                    # Compilación e instalación
-├── debian/                     # Empaquetado Debian
-│   ├── control
-│   ├── rules
-│   ├── changelog
-│   ├── custom-separator.desktop
-│   ├── install
-│   ├── postinst
-│   └── postrm
-├── output/                     # Paquetes generados
-│   └── xfce4-custom-separator_1.0.0_amd64.deb
-├── .gitignore
-└── README.md
+├── src/        Código del plugin y de la configuración
+├── data/       Descriptor .desktop del plugin
+├── po/         Traducciones
+├── tests/      Tests
+├── debian/     Empaquetado
+├── docs/       Bitácora, notas de versión, términos y copyright
+├── build/      Compilación (no se versiona)
+└── output/     Paquetes generados (no se versiona)
 ```
 
 ## Licencia
 
-GPL-2.0
+GPL-2.0. Ver [LICENSE](LICENSE).

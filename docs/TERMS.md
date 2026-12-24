@@ -46,4 +46,4 @@ agreements, representations, and understandings.
 For the full license text, see: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
 Author: ferdcard <ferdcard@gmail.com>
-Repository: https://github.com/ferdcard/panel-separator
+Repository: https://github.com/ferdcard-ux/panel-separator

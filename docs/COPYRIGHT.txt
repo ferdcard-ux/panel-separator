@@ -19,4 +19,4 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
 MA 02110-1301, USA.
 
 Author: ferdcard <ferdcard@gmail.com>
-Repository: https://github.com/ferdcard/panel-separator
+Repository: https://github.com/ferdcard-ux/panel-separator
